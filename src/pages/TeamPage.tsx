@@ -9,7 +9,7 @@ const Team = () => {
   const ceo ={
     name: "Djootzie Daishat MONTERNA",
     role: "CEO & Fondatrice",
-    image: "/public/CEO_img.jpeg",
+    image: "/CEO_img.jpeg",
     bio: "Visionnaire de l'industrie de la mode avec plus de 3 ans d'expérience. Djootzie a fondé Monterna Agency avec la mission de révolutionner le mannequinat en mettant l'accent sur l'authenticité et la diversité.",
     email: "catherine.dubois@monterna-agency.fr",
     achievements: ["Concour de miss", "concour de chant", "Defile de mode"]
@@ -19,7 +19,7 @@ const Team = () => {
     {
       name: "Michelson PHILIPPE",
       role: "Graphic Designer",
-      image: "/public/designer.jpg",
+      image: "/designer.jpg",
       bio: "Créatif et innovant, PHILIPE transforme les idées en visuels percutants. Spécialisé en design graphique, il crée des contenus qui captivent, communiquent efficacement et reflètent l’identité unique de chaque projet.",
       email: "sophie.martin@monterna-agency.fr"
     },
@@ -33,7 +33,7 @@ const Team = () => {
     {
       name: "Daphne RICHARD",
       role: "Styliste et Directrice Artistique",
-      image: "/public/Daphne.jpg",
+      image: "/Daphne.jpg",
       bio: "Styliste passionnée par la mode et la création, Mlle RICHARD conçoit des tenues uniques alliant élégance et originalité. Toujours à l’affût des tendances, elle transforme chaque idée en style distinct et moderne.",
       email: "maria.santos@monterna-agency.fr"
     },
@@ -54,7 +54,7 @@ const Team = () => {
     {
       name: "Nicolas CHARLES",
       role: "Responsable Digital",
-      image: "/public/Nikola.jpeg",
+      image: "/Nikola.jpeg",
       bio: "Expert en stratégie digitale et réseaux sociaux pour optimiser la visibilité de nos talents.",
       email: "nicolascharles124@gmail.com"
     }
