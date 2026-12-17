@@ -169,8 +169,14 @@ const Contact = () => {
                     Rejoignez nos casting ouverts tous les mardis de 14h à 17h. 
                     Apportez votre book et votre motivation !
                   </p>
-                  <Button variant="outline" className="border-black-pure text-black-pure hover:bg-black-pure hover:text-gold">
-                    Réserver un créneau
+                  <Button asChild variant="outline" className="border-black-pure text-black-pure hover:bg-black-pure hover:text-gold">
+                    <a
+                      href="https://wa.me/50934535484?text=Bonjour%2C%20je%20souhaite%20r%C3%A9server%20un%20cr%C3%A9neau%20pour%20une%20audition."
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Réserver un créneau
+                    </a>
                   </Button>
                 </CardContent>
               </Card>

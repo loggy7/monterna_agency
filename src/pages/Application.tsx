@@ -235,6 +235,9 @@ const Application = () => {
                 <p className="text-muted-foreground">
                   Tous les champs marqués d'un * sont obligatoires
                 </p>
+                <p className="mt-4 rounded-lg border border-gold/30 bg-gold/10 p-4 text-sm text-foreground">
+                  Des frais de 1 000 gourdes sont requis pour valider votre inscription. Le paiement se fait via MonCash.
+                </p>
               </CardHeader>
               
               <CardContent className="p-8">
