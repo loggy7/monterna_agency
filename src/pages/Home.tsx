@@ -4,8 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Award, Users, Camera, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useModels } from '@/hooks/useModels';
 
 const Home = () => {
+  const { models, isLoading } = useModels(true);
+  const featuredModels = models.slice(0, 6);
+
   const services = [
     {
       icon: <Users className="w-8 h-8 text-gold" />,
@@ -79,96 +83,32 @@ const Home = () => {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-            {/* Photo 1 */}
-            <div className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50">
-              <img 
-                src="/placeholder.svg" 
-                alt="Mannequin professionnel"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-4 left-4">
-                  <div className="text-white font-semibold">Sofia Laurent</div>
-                  <div className="text-white/80 text-sm">High Fashion</div>
+            {featuredModels.map((model) => (
+              <div key={model.id} className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50">
+                <img
+                  src={model.headshot || '/placeholder.svg'}
+                  alt={`Portrait de ${model.name}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <div className="absolute bottom-4 left-4">
+                    <div className="text-white font-semibold">{model.name}</div>
+                    <div className="text-white/80 text-sm">{model.category}</div>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            {/* Photo 2 */}
-            <div className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50">
-              <img 
-                src="/placeholder.svg" 
-                alt="Séance photo mode"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-4 left-4">
-                  <div className="text-white font-semibold">Emma Rodriguez</div>
-                  <div className="text-white/80 text-sm">Commercial</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 3 */}
-            <div className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50">
-              <img 
-                src="/placeholder.svg" 
-                alt="Portrait artistique"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-4 left-4">
-                  <div className="text-white font-semibold">Aria Chen</div>
-                  <div className="text-white/80 text-sm">Editorial</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 4 - Visible on large screens */}
-            <div className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50 hidden lg:block">
-              <img 
-                src="/placeholder.svg" 
-                alt="Mode urbaine"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-4 left-4">
-                  <div className="text-white font-semibold">Lucas Martin</div>
-                  <div className="text-white/80 text-sm">Street Style</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 5 - Visible on large screens */}
-            <div className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50 hidden lg:block">
-              <img 
-                src="/placeholder.svg" 
-                alt="Shooting glamour"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-4 left-4">
-                  <div className="text-white font-semibold">Maya Dubois</div>
-                  <div className="text-white/80 text-sm">Glamour</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 6 - Visible on large screens */}
-            <div className="group relative overflow-hidden rounded-lg aspect-[3/4] bg-card/50 hidden lg:block">
-              <img 
-                src="/placeholder.svg" 
-                alt="Portrait naturel"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <div className="absolute bottom-4 left-4">
-                  <div className="text-white font-semibold">Noah Petit</div>
-                  <div className="text-white/80 text-sm">Natural</div>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
+
+          {isLoading && (
+            <p className="mb-12 text-center text-muted-foreground">Chargement des mannequins…</p>
+          )}
+          {!isLoading && featuredModels.length === 0 && (
+            <p className="mb-12 text-center text-muted-foreground">
+              Aucun mannequin actif à afficher pour le moment.
+            </p>
+          )}
 
           <div className="text-center">
             <Link to="/galerie">
