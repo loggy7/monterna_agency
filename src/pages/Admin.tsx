@@ -10,8 +10,15 @@ import { Link } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { FileUpload } from '@/components/FileUpload';
 import { useModels } from '@/hooks/useModels';
-import { useGallery } from '@/hooks/useGallery';
+import { useGallery, type GalleryPhoto } from '@/hooks/useGallery';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +35,7 @@ const Admin = () => {
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const { toast } = useToast();
   const { models, editingModel, addModel, updateModel, deleteModel, startEditing, cancelEditing } = useModels(false, isAuthenticated);
-  const { galleryPhotos, editingPhoto, addPhoto, updatePhoto, deletePhoto, startEditing: startEditingPhoto, cancelEditing: cancelEditingPhoto, toggleFeatured } = useGallery();
+  const { galleryPhotos, isLoading: isGalleryLoading, editingPhoto, addPhoto, updatePhoto, deletePhoto, startEditing: startEditingPhoto, cancelEditing: cancelEditingPhoto, toggleFeatured } = useGallery();
 
   useEffect(() => {
     if (!supabase) return;
@@ -76,6 +83,14 @@ const Admin = () => {
     category: '',
     featured: false,
   });
+  const [editingGalleryData, setEditingGalleryData] = useState({
+    title: '',
+    category: '',
+    firstName: '',
+    lastName: '',
+    featured: false,
+  });
+  const [editingGalleryFile, setEditingGalleryFile] = useState<File | null>(null);
 
   // New model form state
   const [newModelHeadshot, setNewModelHeadshot] = useState<File | null>(null);
@@ -110,7 +125,7 @@ const Admin = () => {
   
   // Gallery photo delete confirmation
   const [deletePhotoDialogOpen, setDeletePhotoDialogOpen] = useState(false);
-  const [photoToDelete, setPhotoToDelete] = useState<number | null>(null);
+  const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,6 +180,46 @@ const Admin = () => {
       featured: false,
     });
     setGalleryPhotoFile(null);
+  };
+
+  const handleStartEditingGalleryPhoto = (photo: GalleryPhoto) => {
+    startEditingPhoto(photo);
+    setEditingGalleryData({
+      title: photo.title,
+      category: photo.category,
+      firstName: photo.firstName || '',
+      lastName: photo.lastName || '',
+      featured: photo.featured,
+    });
+    setEditingGalleryFile(null);
+  };
+
+  const handleSaveGalleryPhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPhoto) return;
+
+    try {
+      await updatePhoto(editingPhoto.id, editingGalleryData, editingGalleryFile);
+      setEditingGalleryFile(null);
+    } catch (error) {
+      toast({
+        title: 'Impossible de modifier la photo',
+        description: error instanceof Error ? error.message : 'Une erreur inattendue est survenue.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleToggleGalleryFeatured = async (id: string) => {
+    try {
+      await toggleFeatured(id);
+    } catch (error) {
+      toast({
+        title: 'Impossible de modifier la photo',
+        description: error instanceof Error ? error.message : 'Une erreur inattendue est survenue.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleAddNewModel = async (e: React.FormEvent) => {
@@ -250,16 +305,24 @@ const Admin = () => {
     }
   };
 
-  const handleDeletePhoto = (id: number) => {
+  const handleDeletePhoto = (id: string) => {
     setPhotoToDelete(id);
     setDeletePhotoDialogOpen(true);
   };
 
   const confirmDeletePhoto = async () => {
     if (photoToDelete !== null) {
-      await deletePhoto(photoToDelete);
-      setDeletePhotoDialogOpen(false);
-      setPhotoToDelete(null);
+      try {
+        await deletePhoto(photoToDelete);
+        setDeletePhotoDialogOpen(false);
+        setPhotoToDelete(null);
+      } catch (error) {
+        toast({
+          title: 'Impossible de supprimer la photo',
+          description: error instanceof Error ? error.message : 'Une erreur inattendue est survenue.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -400,7 +463,8 @@ const Admin = () => {
                     label="Photo"
                     value={galleryPhotoFile}
                     onChange={setGalleryPhotoFile}
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
+                    maxSize={5}
                   />
                   <div className="flex items-center space-x-2">
                     <input
@@ -759,7 +823,7 @@ const Admin = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => toggleFeatured(photo.id)}
+                            onClick={() => { void handleToggleGalleryFeatured(photo.id); }}
                             className={`text-xs ${photo.featured ? 'text-gold' : 'text-muted-foreground'}`}
                           >
                             <Star className="w-3 h-3 mr-1" />
@@ -770,7 +834,7 @@ const Admin = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => startEditingPhoto(photo)}
+                            onClick={() => handleStartEditingGalleryPhoto(photo)}
                             className="text-gold hover:text-gold/80 text-xs"
                           >
                             <Edit className="w-3 h-3" />
@@ -789,10 +853,105 @@ const Admin = () => {
                   </Card>
                 ))}
               </div>
+              {isGalleryLoading && (
+                <p className="py-6 text-center text-muted-foreground">Chargement des photos…</p>
+              )}
+              {!isGalleryLoading && galleryPhotos.length === 0 && (
+                <p className="py-6 text-center text-muted-foreground">Aucune photo dans la galerie.</p>
+              )}
             </CardContent>
           </Card>
         </div>
       </div>
+
+      <Dialog
+        open={Boolean(editingPhoto)}
+        onOpenChange={(open) => {
+          if (!open) {
+            cancelEditingPhoto();
+            setEditingGalleryFile(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <form onSubmit={handleSaveGalleryPhoto} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Modifier la photo de galerie</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="edit-gallery-title">Titre</Label>
+              <Input
+                id="edit-gallery-title"
+                value={editingGalleryData.title}
+                onChange={(event) => setEditingGalleryData((current) => ({ ...current, title: event.target.value }))}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-gallery-category">Catégorie</Label>
+              <Input
+                id="edit-gallery-category"
+                value={editingGalleryData.category}
+                onChange={(event) => setEditingGalleryData((current) => ({ ...current, category: event.target.value }))}
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-gallery-firstname">Prénom</Label>
+                <Input
+                  id="edit-gallery-firstname"
+                  value={editingGalleryData.firstName}
+                  onChange={(event) => setEditingGalleryData((current) => ({ ...current, firstName: event.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-gallery-lastname">Nom</Label>
+                <Input
+                  id="edit-gallery-lastname"
+                  value={editingGalleryData.lastName}
+                  onChange={(event) => setEditingGalleryData((current) => ({ ...current, lastName: event.target.value }))}
+                />
+              </div>
+            </div>
+            <FileUpload
+              key={editingPhoto?.id}
+              label="Remplacer la photo (facultatif)"
+              value={editingGalleryFile}
+              preview={editingPhoto?.image}
+              onChange={setEditingGalleryFile}
+              accept="image/jpeg,image/png,image/webp"
+              maxSize={5}
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="edit-gallery-featured"
+                checked={editingGalleryData.featured}
+                onChange={(event) => setEditingGalleryData((current) => ({ ...current, featured: event.target.checked }))}
+                className="h-4 w-4 accent-gold"
+              />
+              <Label htmlFor="edit-gallery-featured">Photo vedette</Label>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  cancelEditingPhoto();
+                  setEditingGalleryFile(null);
+                }}
+              >
+                Annuler
+              </Button>
+              <Button type="submit">
+                <Save className="mr-2 h-4 w-4" />
+                Enregistrer
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

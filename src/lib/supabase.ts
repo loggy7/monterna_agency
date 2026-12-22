@@ -42,6 +42,19 @@ type PublicModelRow = Pick<
   'bust' | 'waist' | 'hips' | 'headshot_path' | 'created_at'
 >;
 
+export interface GalleryPhotoRow {
+  id: string;
+  title: string;
+  category: string;
+  image_path: string;
+  likes: number;
+  featured: boolean;
+  first_name: string | null;
+  last_name: string | null;
+  display_order: number;
+  created_at: string;
+}
+
 interface Database {
   public: {
     Tables: {
@@ -55,6 +68,12 @@ interface Database {
         Row: ModelRow;
         Insert: ModelInsert;
         Update: ModelUpdate;
+        Relationships: [];
+      };
+      gallery_photos: {
+        Row: GalleryPhotoRow;
+        Insert: Omit<GalleryPhotoRow, 'id' | 'created_at'> & { id?: string; created_at?: string };
+        Update: Partial<Omit<GalleryPhotoRow, 'id' | 'created_at'>>;
         Relationships: [];
       };
     };

@@ -4,150 +4,20 @@ import { ArrowLeft, Download, Heart, Share2, ZoomIn } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useGallery, type GalleryPhoto } from '@/hooks/useGallery';
 
 const Gallery = () => {
   const [visiblePhotos, setVisiblePhotos] = useState(9);
   const [selectedCategory, setSelectedCategory] = useState("Tous");
-  const [likedPhotos, setLikedPhotos] = useState<number[]>([]);
+  const [likedPhotos, setLikedPhotos] = useState<string[]>([]);
   const { toast } = useToast();
-
-  // Mock data for gallery photos
-  const photos = [
-    {
-      id: 1,
-      title: "High Fashion Editorial",
-      category: "Fashion",
-      image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&h=1200&fit=crop",
-      likes: 245
-    },
-    {
-      id: 2,
-      title: "Urban Style Shoot",
-      category: "Street Style",
-      image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&h=1200&fit=crop",
-      likes: 189
-    },
-    {
-      id: 3,
-      title: "Glamour Portrait",
-      category: "Beauty",
-      image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&h=1200&fit=crop",
-      likes: 312
-    },
-    {
-      id: 4,
-      title: "Editorial Campaign",
-      category: "Editorial",
-      image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=800&h=1200&fit=crop",
-      likes: 276
-    },
-    {
-      id: 5,
-      title: "Runway Backstage",
-      category: "Runway",
-      image: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=800&h=1200&fit=crop",
-      likes: 198
-    },
-    {
-      id: 6,
-      title: "Luxury Fashion",
-      category: "Fashion",
-      image: "https://images.unsplash.com/photo-1502716119720-b23a93e5fe1b?w=800&h=1200&fit=crop",
-      likes: 421
-    },
-    {
-      id: 7,
-      title: "Natural Beauty",
-      category: "Beauty",
-      image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&h=1200&fit=crop",
-      likes: 367
-    },
-    {
-      id: 8,
-      title: "Artistic Portrait",
-      category: "Editorial",
-      image: "https://images.unsplash.com/photo-1492106087820-71f1a00d2b11?w=800&h=1200&fit=crop",
-      likes: 289
-    },
-    {
-      id: 9,
-      title: "Commercial Fashion",
-      category: "Commercial",
-      image: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=800&h=1200&fit=crop",
-      likes: 234
-    },
-    {
-      id: 10,
-      title: "Elegant Style",
-      category: "Fashion",
-      image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&h=1200&fit=crop",
-      likes: 298
-    },
-    {
-      id: 11,
-      title: "Beauty Close-up",
-      category: "Beauty",
-      image: "https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?w=800&h=1200&fit=crop",
-      likes: 342
-    },
-    {
-      id: 12,
-      title: "Fashion Forward",
-      category: "Editorial",
-      image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&h=1200&fit=crop",
-      likes: 256
-    },
-    {
-      id: 13,
-      title: "Street Fashion",
-      category: "Street Style",
-      image: "https://images.unsplash.com/photo-1501127122-f385ca6ddd9d?w=800&h=1200&fit=crop",
-      likes: 187
-    },
-    {
-      id: 14,
-      title: "Haute Couture",
-      category: "Runway",
-      image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=800&h=1200&fit=crop",
-      likes: 405
-    },
-    {
-      id: 15,
-      title: "Classic Beauty",
-      category: "Beauty",
-      image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&h=1200&fit=crop",
-      likes: 321
-    },
-    {
-      id: 16,
-      title: "Modern Editorial",
-      category: "Editorial",
-      image: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=800&h=1200&fit=crop",
-      likes: 278
-    },
-    {
-      id: 17,
-      title: "Commercial Style",
-      category: "Commercial",
-      image: "https://images.unsplash.com/photo-1479064555552-3ef4979f8908?w=800&h=1200&fit=crop",
-      likes: 213
-    },
-    {
-      id: 18,
-      title: "Fashion Editorial",
-      category: "Fashion",
-      image: "https://images.unsplash.com/photo-1512316609839-ce289d3eba0a?w=800&h=1200&fit=crop",
-      likes: 356
-    }
-  ];
+  const { galleryPhotos: photos, isLoading } = useGallery();
 
   const loadMorePhotos = () => {
     setVisiblePhotos((prev) => Math.min(prev + 9, photos.length));
   };
 
-  const hasMorePhotos = visiblePhotos < photos.length;
-
-  const toggleLike = (photoId: number) => {
+  const toggleLike = (photoId: string) => {
     setLikedPhotos((prev) => 
       prev.includes(photoId) 
         ? prev.filter(id => id !== photoId)
@@ -155,7 +25,7 @@ const Gallery = () => {
     );
   };
 
-  const handleShare = (photo: typeof photos[0]) => {
+  const handleShare = (photo: GalleryPhoto) => {
     if (navigator.share) {
       navigator.share({
         title: photo.title,
@@ -176,7 +46,7 @@ const Gallery = () => {
     }
   };
 
-  const handleDownload = (photo: typeof photos[0]) => {
+  const handleDownload = (photo: GalleryPhoto) => {
     toast({
       title: "Téléchargement",
       description: `Téléchargement de ${photo.title}...`,
@@ -188,7 +58,7 @@ const Gallery = () => {
     link.click();
   };
 
-  const handleZoom = (photo: typeof photos[0]) => {
+  const handleZoom = (photo: GalleryPhoto) => {
     window.open(photo.image, '_blank');
   };
 
@@ -199,7 +69,7 @@ const Gallery = () => {
   const displayedPhotos = filteredPhotos.slice(0, visiblePhotos);
   const hasMoreFilteredPhotos = visiblePhotos < filteredPhotos.length;
 
-  const categories = ["Tous", "Fashion", "Beauty", "Editorial", "Street Style", "Runway", "Commercial"];
+  const categories = ["Tous", ...new Set(photos.map((photo) => photo.category))];
 
   return (
     <div className="min-h-screen bg-background">
@@ -304,6 +174,10 @@ const Gallery = () => {
             ))}
           </div>
 
+          {isLoading && (
+            <p className="py-16 text-center text-muted-foreground">Chargement des photos…</p>
+          )}
+
           {/* Load More */}
           {hasMoreFilteredPhotos && (
             <div className="text-center mt-16">
@@ -319,7 +193,7 @@ const Gallery = () => {
           )}
 
           {/* No results message */}
-          {filteredPhotos.length === 0 && (
+          {!isLoading && filteredPhotos.length === 0 && (
             <div className="text-center py-16">
               <p className="text-muted-foreground text-lg">
                 Aucune photo dans cette catégorie pour le moment.

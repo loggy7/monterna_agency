@@ -1,126 +1,212 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import type { GalleryPhotoRow } from '@/lib/supabase';
 
 export interface GalleryPhoto {
-  id: number;
+  id: string;
   title: string;
   category: string;
   image: string;
+  imagePath: string;
   likes: number;
   featured: boolean;
   firstName?: string;
   lastName?: string;
+  displayOrder: number;
 }
+
+const getImageExtension = (file: File) => {
+  const extensions: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  };
+  const extension = extensions[file.type];
+  if (!extension) {
+    throw new Error('Choisissez une image au format JPG, PNG ou WEBP.');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('La photo ne doit pas dépasser 5 Mo.');
+  }
+  return extension;
+};
+
+const getImageUrl = (imagePath: string) => {
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  return supabase?.storage.from('gallery-photos').getPublicUrl(imagePath).data.publicUrl || '';
+};
+
+const mapGalleryPhoto = (row: GalleryPhotoRow): GalleryPhoto => ({
+  id: row.id,
+  title: row.title,
+  category: row.category,
+  image: getImageUrl(row.image_path),
+  imagePath: row.image_path,
+  likes: row.likes,
+  featured: row.featured,
+  firstName: row.first_name || '',
+  lastName: row.last_name || '',
+  displayOrder: row.display_order,
+});
+
+const isStoredImage = (imagePath: string) => !/^https?:\/\//i.test(imagePath);
 
 export const useGallery = () => {
   const { toast } = useToast();
-  
-  // Mock data - will be replaced with backend API calls
-  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([
-    {
-      id: 1,
-      title: "High Fashion Editorial",
-      category: "Fashion",
-      image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&h=1200&fit=crop",
-      likes: 245,
-      featured: true,
-      firstName: "Sofia",
-      lastName: "Laurent"
-    },
-    {
-      id: 2,
-      title: "Urban Style Shoot",
-      category: "Street Style",
-      image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&h=1200&fit=crop",
-      likes: 189,
-      featured: false,
-      firstName: "Emma",
-      lastName: "Rodriguez"
-    },
-    {
-      id: 3,
-      title: "Glamour Portrait",
-      category: "Beauty",
-      image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&h=1200&fit=crop",
-      likes: 312,
-      featured: true,
-      firstName: "Aria",
-      lastName: "Chen"
-    },
-    {
-      id: 4,
-      title: "Editorial Campaign",
-      category: "Editorial",
-      image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=800&h=1200&fit=crop",
-      likes: 276,
-      featured: false,
-      firstName: "Marcus",
-      lastName: "Johnson"
-    },
-    {
-      id: 5,
-      title: "Runway Backstage",
-      category: "Runway",
-      image: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=800&h=1200&fit=crop",
-      likes: 198,
-      featured: false,
-      firstName: "Isabella",
-      lastName: "Martinez"
-    }
-  ]);
-
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([]);
   const [editingPhoto, setEditingPhoto] = useState<GalleryPhoto | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const refreshGallery = useCallback(async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      setGalleryPhotos([]);
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    const { data, error } = await supabase
+      .from('gallery_photos')
+      .select('*')
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      setIsLoading(false);
+      toast({
+        title: 'Impossible de charger la galerie',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setGalleryPhotos((data || []).map(mapGalleryPhoto));
+    setIsLoading(false);
+  }, [toast]);
+
+  useEffect(() => {
+    void refreshGallery();
+  }, [refreshGallery]);
 
   const addPhoto = async (photoData: Partial<GalleryPhoto>, imageFile: File) => {
-    // This will be replaced with backend API call
-    const newPhoto: GalleryPhoto = {
-      id: Math.max(...galleryPhotos.map(p => p.id), 0) + 1,
-      title: photoData.title || 'Nouvelle Photo',
-      category: photoData.category || 'General',
-      image: URL.createObjectURL(imageFile), // Temporary local URL
-      likes: 0,
-      featured: photoData.featured || false,
-      firstName: photoData.firstName || '',
-      lastName: photoData.lastName || '',
-    };
-    
-    setGalleryPhotos(prev => [...prev, newPhoto]);
-    
-    toast({
-      title: "Photo ajoutée (temporaire)",
-      description: "Connectez le backend pour sauvegarder en base de données",
-    });
-    
+    if (!supabase) throw new Error('La base de données en ligne n’est pas configurée.');
+
+    const extension = getImageExtension(imageFile);
+    const id = crypto.randomUUID();
+    const imagePath = `gallery/${id}.${extension}`;
+    const upload = await supabase.storage
+      .from('gallery-photos')
+      .upload(imagePath, imageFile, { contentType: imageFile.type, upsert: false });
+    if (upload.error) throw new Error(upload.error.message);
+
+    const firstName = photoData.firstName?.trim() || '';
+    const lastName = photoData.lastName?.trim() || '';
+    const title = photoData.title?.trim() || [firstName, lastName].filter(Boolean).join(' ') || 'Nouvelle Photo';
+    const displayOrder = Math.max(0, ...galleryPhotos.map((photo) => photo.displayOrder)) + 1;
+    const { data, error } = await supabase
+      .from('gallery_photos')
+      .insert({
+        id,
+        title,
+        category: photoData.category?.trim() || 'General',
+        image_path: imagePath,
+        likes: 0,
+        featured: photoData.featured || false,
+        first_name: firstName || null,
+        last_name: lastName || null,
+        display_order: displayOrder,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      const cleanup = await supabase.storage.from('gallery-photos').remove([imagePath]);
+      const cleanupMessage = cleanup.error ? ` Nettoyage impossible : ${cleanup.error.message}` : '';
+      throw new Error(`${error.message}.${cleanupMessage}`);
+    }
+
+    const newPhoto = mapGalleryPhoto(data);
+    setGalleryPhotos((current) => [...current, newPhoto]);
+    toast({ title: 'Photo ajoutée', description: 'La photo est enregistrée dans la galerie.' });
     return newPhoto;
   };
 
-  const updatePhoto = async (id: number, updates: Partial<GalleryPhoto>) => {
-    // This will be replaced with backend API call
-    setGalleryPhotos(prev => 
-      prev.map(photo => 
-        photo.id === id 
-          ? { ...photo, ...updates }
-          : photo
-      )
-    );
-    
-    toast({
-      title: "Photo modifiée (temporaire)",
-      description: "Connectez le backend pour enregistrer les modifications",
-    });
-    
+  const updatePhoto = async (id: string, updates: Partial<GalleryPhoto>, imageFile?: File | null) => {
+    if (!supabase) throw new Error('La base de données en ligne n’est pas configurée.');
+
+    const currentPhoto = galleryPhotos.find((photo) => photo.id === id);
+    let newImagePath: string | undefined;
+
+    if (imageFile) {
+      const extension = getImageExtension(imageFile);
+      newImagePath = `gallery/${crypto.randomUUID()}.${extension}`;
+      const upload = await supabase.storage
+        .from('gallery-photos')
+        .upload(newImagePath, imageFile, { contentType: imageFile.type, upsert: false });
+      if (upload.error) throw new Error(upload.error.message);
+    }
+
+    const { data, error } = await supabase
+      .from('gallery_photos')
+      .update({
+        ...(updates.title !== undefined && { title: updates.title }),
+        ...(updates.category !== undefined && { category: updates.category }),
+        ...(updates.likes !== undefined && { likes: updates.likes }),
+        ...(updates.featured !== undefined && { featured: updates.featured }),
+        ...(updates.firstName !== undefined && { first_name: updates.firstName || null }),
+        ...(updates.lastName !== undefined && { last_name: updates.lastName || null }),
+        ...(newImagePath && { image_path: newImagePath }),
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      const cleanup = newImagePath
+        ? await supabase.storage.from('gallery-photos').remove([newImagePath])
+        : null;
+      const cleanupMessage = cleanup?.error ? ` Nettoyage impossible : ${cleanup.error.message}` : '';
+      throw new Error(`${error.message}.${cleanupMessage}`);
+    }
+
+    const updatedPhoto = mapGalleryPhoto(data);
+    setGalleryPhotos((current) => current.map((photo) => photo.id === id ? updatedPhoto : photo));
     setEditingPhoto(null);
+
+    let cleanupError: string | undefined;
+    if (newImagePath && currentPhoto && isStoredImage(currentPhoto.imagePath)) {
+      const cleanup = await supabase.storage.from('gallery-photos').remove([currentPhoto.imagePath]);
+      cleanupError = cleanup.error?.message;
+    }
+
+    toast({
+      title: cleanupError ? 'Photo modifiée, ancien fichier conservé' : 'Photo modifiée',
+      description: cleanupError,
+      variant: cleanupError ? 'destructive' : 'default',
+    });
   };
 
-  const deletePhoto = async (id: number) => {
-    // This will be replaced with backend API call
-    const photoToDelete = galleryPhotos.find(p => p.id === id);
-    
-    setGalleryPhotos(prev => prev.filter(p => p.id !== id));
-    
+  const deletePhoto = async (id: string) => {
+    if (!supabase) throw new Error('La base de données en ligne n’est pas configurée.');
+
+    const photoToDelete = galleryPhotos.find((photo) => photo.id === id);
+    const { error } = await supabase.from('gallery_photos').delete().eq('id', id);
+    if (error) throw new Error(error.message);
+
+    setGalleryPhotos((current) => current.filter((photo) => photo.id !== id));
+
+    let cleanupError: string | undefined;
+    if (photoToDelete && isStoredImage(photoToDelete.imagePath)) {
+      const cleanup = await supabase.storage.from('gallery-photos').remove([photoToDelete.imagePath]);
+      cleanupError = cleanup.error?.message;
+    }
+
     toast({
-      title: "Photo supprimée (temporaire)",
-      description: `${photoToDelete?.title} a été supprimée temporairement`,
+      title: cleanupError ? 'Photo supprimée, nettoyage incomplet' : 'Photo supprimée',
+      description: cleanupError,
+      variant: cleanupError ? 'destructive' : 'default',
     });
   };
 
@@ -132,15 +218,14 @@ export const useGallery = () => {
     setEditingPhoto(null);
   };
 
-  const toggleFeatured = async (id: number) => {
-    const photo = galleryPhotos.find(p => p.id === id);
-    if (photo) {
-      await updatePhoto(id, { featured: !photo.featured });
-    }
+  const toggleFeatured = async (id: string) => {
+    const photo = galleryPhotos.find((item) => item.id === id);
+    if (photo) await updatePhoto(id, { featured: !photo.featured });
   };
 
   return {
     galleryPhotos,
+    isLoading,
     editingPhoto,
     addPhoto,
     updatePhoto,
