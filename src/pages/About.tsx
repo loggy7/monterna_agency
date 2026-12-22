@@ -55,19 +55,44 @@ const About = () => {
               <h2 className="text-3xl font-bold text-foreground mb-6">Notre Histoire</h2>
               <div className="space-y-6 text-muted-foreground leading-relaxed">
                 <p>
-                  Fondée en 2025 et lancé le 09/11/2025 par une équipe de professionnels passionnés de mode, Monterna Agency 
-                  est née d'une vision simple : révéler le potentiel unique de chaque mannequin et 
-                  créer des opportunités exceptionnelles dans l'industrie de la mode.
+                  Fondée le 9 novembre 2025 à Jacmel, en Haïti par la Fondatrice et PDG Monterna Djootzie Daïschat.
+MONTERNA Agency est une agence spécialisée dans le mannequinat, le marketing, la formation, la promotion des talents et l'organisation d'événements.
+Créée autour d'une vision ambitieuse, l'agence a pour mission de découvrir, former, représenter et accompagner les talents, tout en offrant aux entreprises, aux marques et aux organisations des services professionnels de promotion et de valorisation de leur image.
+MONTERNA Agency développe un environnement dans lequel la créativité, l'élégance, le professionnalisme et l'excellence occupent une place essentielle.
+Notre objectif est de créer des opportunités, de valoriser les talents haïtiens et de contribuer au développement de l'industrie de la mode, de la communication et de l'événementiel.
                 </p>
                 <p>
-                  Au fil des années, nous avons bâti une réputation d'excellence en collaborant avec 
-                  les plus grandes marques internationales et en lançant les carrières de nombreux 
-                  mannequins qui brillent aujourd'hui sur les podiums du monde entier.
+                  Nous concevons et organisons des concours, défilés, challenges, événements artistiques et activités culturelles destinés à promouvoir les talents et la jeunesse.
+3. Nos réalisations et projets
+Photoshoot Challenge
+Une initiative destinée à révéler le potentiel des participants à travers la photographie, les poses, l'élégance et la créativité.
+Casting MONTERNA Agency
+Une démarche de recrutement et de découverte de nouveaux talents dans différentes catégories de mannequinat.
+Formations professionnelles
+Des activités de formation permettant aux participants de développer leur présentation, leur discipline, leur confiance et leurs compétences.
+Miss Golden – Première Édition 2027.
+4. Nos services aux entreprises et aux marques
+MONTERNA Agency met ses compétences et ses mannequins à la disposition des entreprises, commerçants, créateurs et organisations.
+Nos prestations comprennent notamment :
+Promotion et publicité de produits.
+Mise à disposition de mannequins pour campagnes commerciales.
+Shooting photo et présentation de collections.
+Promotion de marques sur les réseaux sociaux.
+Représentation de produits et services.
+Participation à des défilés et événements promotionnels.
+Collaboration avec des créateurs, boutiques et entreprises.
                 </p>
                 <p>
-                  Notre approche personnalisée et notre engagement envers l'authenticité nous 
-                  distinguent dans un secteur en constante évolution. Nous croyons que chaque 
-                  personne a une beauté unique à partager avec le monde.
+                  Notre vision
+Devenir une agence de référence en Haïti et développer une présence internationale dans les domaines du mannequinat, du marketing et de l'événementiel.
+Nous voulons créer des opportunités professionnelles, construire des partenariats solides et offrir aux talents haïtiens une visibilité qui dépasse les frontières.
+                </p>
+                <p>
+                  Vous êtes une marque, une entreprise, un créateur ou un talent à la recherche de nouvelles opportunités ?
+MONTERNA Agency est ouverte aux collaborations, aux partenariats, aux contrats publicitaires, aux prestations de mannequinat et aux projets événementiels.
+Email : monternaagency@gmail.com
+Localisation : Jacmel, Haïti.
+Instagram / TikTok : MONTERNA Agency
                 </p>
               </div>
             </div>
@@ -77,7 +102,7 @@ const About = () => {
                 <div className="w-full h-full bg-black-soft/20 backdrop-blur-sm flex items-center justify-center">
                   <div className="text-center text-black-pure">
                     <Award className="w-16 h-16 mx-auto mb-4" />
-                    <h3 className="text-2xl font-bold mb-2">1 Années</h3>
+                    <h3 className="text-2xl font-bold mb-2">+2 Années</h3>
                     <p className="text-lg">d'Excellence</p>
                   </div>
                 </div>
@@ -128,7 +153,7 @@ const About = () => {
                 <div className="text-muted-foreground">Campagnes Réalisées</div>
               </div>
               <div>
-                <div className="text-4xl md:text-5xl font-bold text-gold mb-2">1</div>
+                <div className="text-4xl md:text-5xl font-bold text-gold mb-2">2</div>
                 <div className="text-muted-foreground">Années d'Expérience</div>
               </div>
             </div>

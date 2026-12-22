@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Lock, ArrowLeft, Upload, X, Save, Eye, EyeOff, Camera, Star } from 'lucide-react';
+import { Plus, Edit, Trash2, Lock, ArrowLeft, Upload, X, Save, Camera, Star } from 'lucide-react';
 import Header from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { FileUpload } from '@/components/FileUpload';
 import { useModels } from '@/hooks/useModels';
 import { useGallery } from '@/hooks/useGallery';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,19 +26,47 @@ import {
 const Admin = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
-  const [signupForm, setSignupForm] = useState({ username: '', password: '', confirmPassword: '' });
-  const [showSignup, setShowSignup] = useState(false);
-  const [adminExists, setAdminExists] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { toast } = useToast();
-  const { models, editingModel, addModel, updateModel, deleteModel, startEditing, cancelEditing } = useModels();
+  const { models, editingModel, addModel, updateModel, deleteModel, startEditing, cancelEditing } = useModels(false, isAuthenticated);
   const { galleryPhotos, editingPhoto, addPhoto, updatePhoto, deletePhoto, startEditing: startEditingPhoto, cancelEditing: cancelEditingPhoto, toggleFeatured } = useGallery();
 
   useEffect(() => {
-    const accounts = JSON.parse(localStorage.getItem("adminAccounts") || "[]");
-    setAdminExists(accounts.length > 0);
-  }, []);
+    if (!supabase) return;
+
+    const validateAdminSession = async (hasSession: boolean) => {
+      if (!hasSession) {
+        setIsAuthenticated(false);
+        return;
+      }
+
+      const { data, error } = await supabase.rpc('is_current_admin');
+      if (error) {
+        setIsAuthenticated(false);
+        toast({ title: 'Vérification administrateur impossible', description: error.message, variant: 'destructive' });
+        return;
+      }
+      if (!data) {
+        await supabase.auth.signOut();
+        setIsAuthenticated(false);
+        toast({ title: 'Accès refusé', description: "Ce compte n'est pas autorisé à administrer le site.", variant: 'destructive' });
+        return;
+      }
+      setIsAuthenticated(true);
+    };
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        toast({ title: 'Erreur de connexion', description: error.message, variant: 'destructive' });
+        return;
+      }
+      void validateAdminSession(Boolean(data.session));
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      void validateAdminSession(Boolean(session));
+    });
+    return () => subscription.unsubscribe();
+  }, [toast]);
 
   // Gallery photo form state
   const [galleryPhotoFile, setGalleryPhotoFile] = useState<File | null>(null);
@@ -77,80 +106,32 @@ const Admin = () => {
 
   // Delete confirmation dialog
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [modelToDelete, setModelToDelete] = useState<number | null>(null);
+  const [modelToDelete, setModelToDelete] = useState<string | null>(null);
   
   // Gallery photo delete confirmation
   const [deletePhotoDialogOpen, setDeletePhotoDialogOpen] = useState(false);
   const [photoToDelete, setPhotoToDelete] = useState<number | null>(null);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const accounts = JSON.parse(localStorage.getItem("adminAccounts") || "[]");
-    const account = accounts.find(
-      (acc: any) => acc.username === loginForm.username && acc.password === loginForm.password
-    );
-    
-    if (account) {
-      setIsAuthenticated(true);
-      toast({
-        title: "Connexion réussie",
-        description: "Bienvenue dans l'interface d'administration",
-      });
-    } else {
-      toast({
-        title: "Erreur de connexion",
-        description: "Nom d'utilisateur ou mot de passe incorrect",
-        variant: "destructive",
-      });
+    if (!supabase) return;
+    const { error } = await supabase.auth.signInWithPassword({
+      email: loginForm.username,
+      password: loginForm.password,
+    });
+    if (error) {
+      toast({ title: 'Erreur de connexion', description: error.message, variant: 'destructive' });
+      return;
     }
+    toast({ title: 'Connexion réussie', description: "Bienvenue dans l'interface d'administration" });
   };
 
-  const handleSignup = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (signupForm.password !== signupForm.confirmPassword) {
-      toast({
-        title: "Erreur",
-        description: "Les mots de passe ne correspondent pas",
-        variant: "destructive",
-      });
-      return;
+  const handleLogout = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast({ title: 'Déconnexion impossible', description: error.message, variant: 'destructive' });
     }
-
-    if (signupForm.password.length < 6) {
-      toast({
-        title: "Erreur",
-        description: "Le mot de passe doit contenir au moins 6 caractères",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const accounts = JSON.parse(localStorage.getItem("adminAccounts") || "[]");
-    
-    if (accounts.find((acc: any) => acc.username === signupForm.username)) {
-      toast({
-        title: "Erreur",
-        description: "Ce nom d'utilisateur existe déjà",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    accounts.push({
-      username: signupForm.username,
-      password: signupForm.password,
-    });
-    
-    localStorage.setItem("adminAccounts", JSON.stringify(accounts));
-    setAdminExists(true);
-    setShowSignup(false);
-    setSignupForm({ username: '', password: '', confirmPassword: '' });
-    
-    toast({
-      title: "Compte créé",
-      description: "Vous pouvez maintenant vous connecter",
-    });
   };
 
   const handleAddGalleryPhoto = async (e: React.FormEvent) => {
@@ -165,8 +146,16 @@ const Admin = () => {
       return;
     }
 
-    // Add photo to gallery
-    await addPhoto(galleryPhotoData, galleryPhotoFile);
+    try {
+      await addPhoto(galleryPhotoData, galleryPhotoFile);
+    } catch (error) {
+      toast({
+        title: "Impossible d'ajouter la photo",
+        description: error instanceof Error ? error.message : 'Une erreur inattendue est survenue.',
+        variant: 'destructive',
+      });
+      return;
+    }
     
     // Reset form
     setGalleryPhotoData({
@@ -201,7 +190,16 @@ const Admin = () => {
       hips: newModelData.hips ? parseInt(newModelData.hips) : undefined,
     };
 
-    await addModel(modelData);
+    try {
+      await addModel(modelData, newModelHeadshot, newModelFullBody);
+    } catch (error) {
+      toast({
+        title: "Impossible d'ajouter le mannequin",
+        description: error instanceof Error ? error.message : 'Une erreur inattendue est survenue.',
+        variant: 'destructive',
+      });
+      return;
+    }
     
     // Reset form
     setNewModelData({
@@ -238,9 +236,17 @@ const Admin = () => {
 
   const confirmDelete = async () => {
     if (modelToDelete !== null) {
-      await deleteModel(modelToDelete);
-      setDeleteDialogOpen(false);
-      setModelToDelete(null);
+      try {
+        await deleteModel(modelToDelete);
+        setDeleteDialogOpen(false);
+        setModelToDelete(null);
+      } catch (error) {
+        toast({
+          title: 'Impossible de supprimer le mannequin',
+          description: error instanceof Error ? error.message : 'Une erreur inattendue est survenue.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -257,7 +263,7 @@ const Admin = () => {
     }
   };
 
-  // If not authenticated, show login/signup form
+  // If not authenticated, show login form
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background">
@@ -276,87 +282,23 @@ const Admin = () => {
                   <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Lock className="w-8 h-8 text-gold" />
                   </div>
-                  <CardTitle className="text-2xl">
-                    {showSignup ? "Créer un compte administrateur" : "Administration"}
-                  </CardTitle>
+                  <CardTitle className="text-2xl">Administration</CardTitle>
                   <p className="text-sm text-muted-foreground mt-2">
-                    {showSignup 
-                      ? "Créez votre compte pour accéder à l'interface d'administration"
-                      : "Connectez-vous pour accéder au panneau d'administration"
-                    }
+                    Connectez-vous pour accéder au panneau d'administration.
                   </p>
                 </CardHeader>
                 <CardContent>
-                  {showSignup ? (
-                    <form onSubmit={handleSignup} className="space-y-4">
-                      <div>
-                        <Label htmlFor="signup-username">Nom d'utilisateur</Label>
-                        <Input
-                          id="signup-username"
-                          value={signupForm.username}
-                          onChange={(e) => setSignupForm(prev => ({ ...prev, username: e.target.value }))}
-                          className="mt-2"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="signup-password">Mot de passe</Label>
-                        <div className="relative mt-2">
-                          <Input
-                            id="signup-password"
-                            type={showPassword ? "text" : "password"}
-                            value={signupForm.password}
-                            onChange={(e) => setSignupForm(prev => ({ ...prev, password: e.target.value }))}
-                            className="pr-10"
-                            required
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          >
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </div>
-                      <div>
-                        <Label htmlFor="signup-confirm">Confirmer le mot de passe</Label>
-                        <div className="relative mt-2">
-                          <Input
-                            id="signup-confirm"
-                            type={showConfirmPassword ? "text" : "password"}
-                            value={signupForm.confirmPassword}
-                            onChange={(e) => setSignupForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                            className="pr-10"
-                            required
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          >
-                            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </div>
-                      <Button type="submit" className="w-full">
-                        Créer le compte
-                      </Button>
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        onClick={() => setShowSignup(false)}
-                        className="w-full"
-                      >
-                        Retour à la connexion
-                      </Button>
-                    </form>
+                  {!isSupabaseConfigured ? (
+                    <p className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                      La connexion à la base de données en ligne n'est pas configurée. Consultez le guide dans le dossier supabase.
+                    </p>
                   ) : (
                     <form onSubmit={handleLogin} className="space-y-4">
                       <div>
-                        <Label htmlFor="username">Nom d'utilisateur</Label>
+                        <Label htmlFor="username">Adresse e-mail</Label>
                         <Input
                           id="username"
+                          type="email"
                           value={loginForm.username}
                           onChange={(e) => setLoginForm(prev => ({ ...prev, username: e.target.value }))}
                           className="mt-2"
@@ -377,16 +319,6 @@ const Admin = () => {
                       <Button type="submit" className="w-full">
                         Se connecter
                       </Button>
-                      {!adminExists && (
-                        <Button 
-                          type="button" 
-                          variant="outline"
-                          onClick={() => setShowSignup(true)}
-                          className="w-full"
-                        >
-                          Créer un compte
-                        </Button>
-                      )}
                     </form>
                   )}
                 </CardContent>
@@ -417,7 +349,7 @@ const Admin = () => {
             </div>
             <Button 
               variant="outline" 
-              onClick={() => setIsAuthenticated(false)}
+              onClick={() => { void handleLogout(); }}
               className="border-destructive/20 text-destructive hover:bg-destructive hover:text-destructive-foreground"
             >
               Se déconnecter
@@ -712,6 +644,7 @@ const Admin = () => {
                           value={newModelHeadshot}
                           onChange={setNewModelHeadshot}
                           accept="image/*"
+                          maxSize={5}
                         />
                       </div>
                       <div>
@@ -721,6 +654,7 @@ const Admin = () => {
                           value={newModelFullBody}
                           onChange={setNewModelFullBody}
                           accept="image/*"
+                          maxSize={5}
                         />
                       </div>
                     </div>
